@@ -9,3 +9,4 @@ find_dependency(Qt6Network "@REQUIRED_QT_VERSION@")
 find_dependency(SonicLogging "@KF_VERSION@")
 
 include("${CMAKE_CURRENT_LIST_DIR}/SonicIpcTargets.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/SonicIpcMacros.cmake")

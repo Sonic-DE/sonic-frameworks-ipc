@@ -57,6 +57,13 @@ public:
      */
     bool listen(const QString& nameOrPath, Access access, quint16 protocolVersion, qint64 maxPayload = defaultMaxPayload);
     /*!
+     * Listens as the service \a name (see Service) with \a access, \a protocolVersion
+     * and \a maxPayload as for listen(). Takes the service's instance lock first and
+     * keeps it while the server exists, so a second copy of the program fails here
+     * and should exit.
+     */
+    bool listenService(const QString& name, Access access, quint16 protocolVersion, qint64 maxPayload = defaultMaxPayload);
+    /*!
      * The socket's file path; callers that hand the socket to another uid chown this after listen().
      */
     QString fullServerName() const;

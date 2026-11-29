@@ -6,6 +6,7 @@ Sonic Frameworks IPC is how SonicDE programs talk to each other quickly and reli
 
 - On FreeBSD and GhostBSD, SonicDE programs can now tell exactly which program they are talking to,
   as they already could on Linux.
+- SonicDE background services can now start the moment another program first needs them, and each runs only once, instead of starting with the session.
 
 ## 6.31.0 (2026-11-10)
 

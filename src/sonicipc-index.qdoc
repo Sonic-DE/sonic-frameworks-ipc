@@ -17,6 +17,8 @@
         across restarts, or sends one blocking request.
     \li \l Sonic::Ipc::Connection sends and receives frames, and tells the uid,
         gid and pid of the process at the other end.
+    \li \l Sonic::Ipc::Service starts a server by name when a client needs it,
+        once per user.
     \endlist
 
     Each frame carries the application's protocol version and a message type.
@@ -37,6 +39,29 @@
                          });
     });
     \endcode
+
+    \section1 Services started on demand
+
+    A server can be a service: a program known by name that clients start
+    when they first need it, and that runs once per user. The program listens
+    with \l{Sonic::Ipc::Server::listenService()}{Server::listenService()} and
+    installs a service file with the CMake function
+    \c sonic_ipc_install_service(), which the SonicIpc package provides:
+
+    \badcode
+    sonic_ipc_install_service(NAME org.example.myservice
+                              EXECUTABLE ${KDE_INSTALL_FULL_LIBEXECDIR}/myservice)
+    \endcode
+
+    Clients use the name only.
+    \l{Sonic::Ipc::Client::connectToService()}{Client::connectToService()}
+    starts the program when nobody listens and connects once it does;
+    \l{Sonic::Ipc::Service::ensureRunning()}{Service::ensureRunning()} does
+    the same for threads without an event loop, before a blocking
+    \l{Sonic::Ipc::Client::request()}{Client::request()} to
+    \l{Sonic::Ipc::Service::socketPath()}{Service::socketPath()}. Clients that
+    need the service at the same time start it once, and a second copy of
+    the program finds the service's lock taken and fails to listen.
 
     \section1 Using the Module
 

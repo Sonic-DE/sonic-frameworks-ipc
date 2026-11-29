@@ -55,6 +55,7 @@ configure_package_config_file(
 
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/SonicIpcConfig.cmake"
               "${CMAKE_CURRENT_BINARY_DIR}/SonicIpcConfigVersion.cmake"
+              "${CMAKE_CURRENT_SOURCE_DIR}/SonicIpcMacros.cmake"
         DESTINATION "${CMAKECONFIG_INSTALL_DIR}"
         COMPONENT Devel)
 

@@ -4,6 +4,7 @@
 #include "client.h"
 #include "connection.h"
 #include "framereader.h"
+#include "service.h"
 
 #include <Sonic/Logging/Log>
 
@@ -30,6 +31,75 @@ void Client::connectToServer(const QString& nameOrPath)
     m_name = nameOrPath;
     m_stopped = false;
     attempt();
+}
+
+namespace {
+    // Starts a service on the first failed connect and retries quickly until it listens or the start times out.
+    // A child object, so Client keeps its layout.
+    class ServiceStarter : public QObject {
+    public:
+        explicit ServiceStarter(Client* client)
+            : QObject(client)
+            , m_client(client)
+        {
+            setObjectName(QStringLiteral("sonic-ipc-service-starter"));
+            connect(client, &Client::connectionFailed, this, &ServiceStarter::failed);
+            connect(client, &Client::connected, this, &ServiceStarter::finish);
+        }
+
+        void arm(const QString& name, int startTimeoutMs, int reconnectInterval)
+        {
+            m_name = name;
+            m_started = false;
+            m_startTimeoutMs = startTimeoutMs;
+            m_userInterval = reconnectInterval;
+        }
+
+    private:
+        void failed()
+        {
+            if (m_name.isEmpty()) {
+                return;
+            }
+            if (!m_started) {
+                m_started = true;
+                if (!Service::start(m_name)) {
+                    finish();
+                    return;
+                }
+                m_deadline.setRemainingTime(m_startTimeoutMs);
+                m_client->setReconnectInterval(50);
+            } else if (m_deadline.hasExpired()) {
+                sonicWarning() << m_name << "did not start listening within" << m_startTimeoutMs << "ms";
+                finish();
+            }
+        }
+
+        void finish()
+        {
+            if (!m_name.isEmpty()) {
+                m_name.clear();
+                m_client->setReconnectInterval(m_userInterval);
+            }
+        }
+
+        Client* m_client;
+        QString m_name;
+        bool m_started = false;
+        int m_startTimeoutMs = 0;
+        int m_userInterval = 0;
+        QDeadlineTimer m_deadline;
+    };
+}
+
+void Client::connectToService(const QString& name, int startTimeoutMs)
+{
+    auto* starter = static_cast<ServiceStarter*>(findChild<QObject*>(QStringLiteral("sonic-ipc-service-starter"), Qt::FindDirectChildrenOnly));
+    if (!starter) {
+        starter = new ServiceStarter(this);
+    }
+    starter->arm(name, startTimeoutMs, m_reconnectTimer->interval());
+    connectToServer(Service::socketPath(name));
 }
 
 void Client::setReconnectInterval(int msecs)

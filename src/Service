@@ -1,0 +1,4 @@
+// SPDX-FileCopyrightText: 2026 SonicDE contributors
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+#include "service.h"

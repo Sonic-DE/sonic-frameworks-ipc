@@ -45,6 +45,12 @@ public:
      */
     void connectToServer(const QString& nameOrPath);
     /*!
+     * Connects to the service \a name (see Service). When nobody listens, starts the
+     * service and keeps trying for up to \a startTimeoutMs; connectionFailed() reports
+     * each failed attempt, connected() the success.
+     */
+    void connectToService(const QString& name, int startTimeoutMs = 5000);
+    /*!
      * Reconnects \a msecs after a failed connect or a disconnect; 0, the default, turns it off.
      */
     void setReconnectInterval(int msecs);

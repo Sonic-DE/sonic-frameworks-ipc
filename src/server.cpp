@@ -7,10 +7,14 @@
 
 #include <Sonic/Logging/Log>
 
+#include "service.h"
+
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QLocalServer>
 #include <QLocalSocket>
+#include <QLockFile>
 #include <QStandardPaths>
 
 #include <cerrno>
@@ -92,6 +96,44 @@ bool Server::listen(const QString& nameOrPath, Access access, quint16 protocolVe
         return false;
     }
     sonicInfo() << "listening on" << m_server->fullServerName();
+    return true;
+}
+
+namespace {
+    // Holds a service's instance lock for the server's lifetime; a child object, so Server keeps its layout.
+    class InstanceLock : public QObject {
+    public:
+        InstanceLock(const QString& path, QObject* parent)
+            : QObject(parent)
+            , lock(path)
+        {
+            setObjectName(QStringLiteral("sonic-ipc-instance-lock"));
+        }
+        QLockFile lock;
+    };
+}
+
+bool Server::listenService(const QString& name, Access access, quint16 protocolVersion, qint64 maxPayload)
+{
+    const QString socket = Service::socketPath(name);
+    if (socket.isEmpty()) {
+        m_errorString = QStringLiteral("no runtime directory for %1").arg(name);
+        return false;
+    }
+    if (!findChild<QObject*>(QStringLiteral("sonic-ipc-instance-lock"), Qt::FindDirectChildrenOnly)) {
+        auto* instance = new InstanceLock(QFileInfo(socket).absolutePath() + QLatin1Char('/') + name + QStringLiteral(".lock"), this);
+        // A crashed copy leaves a stale lock file; QLockFile takes it over once its process is gone.
+        if (!instance->lock.tryLock(0)) {
+            delete instance;
+            m_errorString = QStringLiteral("%1 is already running").arg(name);
+            sonicInfo() << "not listening:" << m_errorString;
+            return false;
+        }
+    }
+    if (!listen(socket, access, protocolVersion, maxPayload)) {
+        return false;
+    }
+    QFile::remove(QFileInfo(socket).absolutePath() + QLatin1Char('/') + name + QStringLiteral(".starting"));
     return true;
 }
 

@@ -23,6 +23,8 @@ target_sources(SonicIpc PRIVATE
     ipc_p.h
     server.cpp
     server.h
+    service.cpp
+    service.h
 )
 
 ecm_generate_export_header(SonicIpc
@@ -53,12 +55,14 @@ install(FILES
     Frame
     FrameReader
     Server
+    Service
     client.h
     connection.h
     crc32.h
     frame.h
     framereader.h
     server.h
+    service.h
     ${CMAKE_CURRENT_BINARY_DIR}/sonicipc_export.h
     DESTINATION ${SONICIPC_INSTALL_INCLUDEDIR}
     COMPONENT Devel
