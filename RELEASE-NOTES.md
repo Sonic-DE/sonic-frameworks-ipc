@@ -2,7 +2,7 @@
 
 Sonic Frameworks IPC is how SonicDE programs talk to each other quickly and reliably behind the scenes.
 
-## Unreleased
+## 6.33.0 (2026-12-29)
 
 - On FreeBSD and GhostBSD, SonicDE programs can now tell exactly which program they are talking to,
   as they already could on Linux.
